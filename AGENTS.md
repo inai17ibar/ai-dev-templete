@@ -50,12 +50,17 @@
 
 | エージェント | 用途 | 呼び出しタイミング |
 |------------|------|----------------|
-| `@{{PROJECT_AGENT}}` | 自律フルパイプライン | 高レベルタスク（初期スキャフォルド等） |
-| `@Plan` | 設計・ADR 複数案提示 | アーキテクチャ決定が必要な際 |
+| `@Main` | 自律フルパイプライン（explore→plan→implement→verify→review） | 高レベルタスク・フィーチャー追加 |
+| `@Plan` | 設計・ADR 複数案提示 → @Implementer にハンドオフ | アーキテクチャ決定が必要な際 |
 | `@Explore` | 読み取り専用調査・Q&A | コード理解・質問 |
-| `@Implementer` | 承認済み計画の実行 | Plan → ADR 承認後 |
+| `@Implementer` | 承認済み計画の実行（@Plan 経由のみ） | Plan 承認後 |
 | `@Reviewer` | 品質・セキュリティ・ADR 監査 | 実装後 |
 | `@Verification` | lint / build / test 実行 | 実装後の動作確認 |
+
+**プロンプトショートカット** (`.github/prompts/`):
+- **Plan Change** — 変更リクエストを実装計画に分解
+- **Implement Change** — フルパイプラインで変更を実装
+- **Verify Workspace** — 最小スコープの検証を実行
 
 ---
 
@@ -78,10 +83,12 @@
 
 ## 📚 参考
 
+- エージェント定義は `.github/agents/` ディレクトリに存在
+- コーディング規約は `.github/instructions/` ディレクトリに存在
 - スキル（手順書）は `skills/` ディレクトリに存在
 - アーキテクチャ決定は `ADR.md` に記録
 
 ---
 
 **Last Updated**: {{DATE}}
-**Version**: 1.0
+**Version**: 2.0

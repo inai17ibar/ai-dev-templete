@@ -60,7 +60,9 @@ git commit -m "Initial commit"
 [ ] /generate-agents-md を実行して AGENTS.md を更新
 [ ] AGENTS.md の {{PLACEHOLDERS}} をすべて埋める
 [ ] ADR.md の内容をプロジェクトに合わせてリセット
-[ ] agents/ の planner.md / reviewer.md をプロジェクトに合わせて更新
+[ ] .github/copilot-instructions.md の {{PLACEHOLDERS}} を埋める
+[ ] .github/agents/main.agent.md のブラスト半径ゲートをプロジェクトに合わせて更新
+[ ] .github/instructions/ のコーディング規約をプロジェクトに合わせて更新
 [ ] skills/ にプロジェクト固有のドメイン知識を追加
 [ ] GitHub リモートを設定: git remote add origin <URL>
 ```
@@ -75,9 +77,22 @@ ai-dev-template/
 │   └── commands/
 │       ├── generate-agents-md.md   # /generate-agents-md コマンド
 │       └── generate-adr.md         # /generate-adr コマンド
-├── agents/
-│   ├── planner.md                  # @Plan エージェント定義
-│   └── reviewer.md                 # @Reviewer エージェント定義
+├── .github/
+│   ├── agents/
+│   │   ├── main.agent.md           # @Main 自律オーケストレーター（フルパイプライン）
+│   │   ├── explore.agent.md        # @Explore 読み取り専用調査
+│   │   ├── plan.agent.md           # @Plan 設計・計画
+│   │   ├── implementer.agent.md    # @Implementer 実装（Plan 経由のみ）
+│   │   ├── verification.agent.md   # @Verification lint/build/test
+│   │   └── reviewer.agent.md       # @Reviewer 品質・セキュリティ監査
+│   ├── instructions/
+│   │   ├── src-coding.instructions.md  # コーディング規約テンプレート
+│   │   └── testing.instructions.md     # テスト規約テンプレート
+│   ├── prompts/
+│   │   ├── plan-change.prompt.md        # 変更計画プロンプト
+│   │   ├── implement-change.prompt.md   # 変更実装プロンプト
+│   │   └── verify-workspace.prompt.md   # 検証プロンプト
+│   └── copilot-instructions.md          # GitHub Copilot グローバル指示
 ├── skills/
 │   ├── generate-agents-md/
 │   │   └── SKILL.md                # AGENTS.md 生成手順書

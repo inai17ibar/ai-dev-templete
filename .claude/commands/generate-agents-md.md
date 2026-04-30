@@ -86,12 +86,17 @@ find . -maxdepth 4 \
 
 | エージェント | 用途 | 呼び出し |
 |------------|------|--------|
-| `@{プロジェクト略称}` | 自律フルパイプライン | 高レベルタスク |
-| `@Plan` | 設計・ADR 複数案提示 | アーキテクチャ決定が必要な際 |
+| `@Main` | 自律フルパイプライン（explore→plan→implement→verify→review） | 高レベルタスク |
+| `@Plan` | 設計・ADR 複数案提示 → @Implementer にハンドオフ | アーキテクチャ決定が必要な際 |
 | `@Explore` | 読み取り専用調査・Q&A | コード質問 |
-| `@Implementer` | 承認済み計画の実行 | Plan 経由 |
+| `@Implementer` | 承認済み計画の実行（@Plan 経由のみ） | Plan 承認後 |
 | `@Reviewer` | 品質・セキュリティ・ADR 監査 | 実装後 |
 | `@Verification` | lint / build / test 実行 | 実装後 |
+
+**プロンプトショートカット** (`.github/prompts/`):
+- **Plan Change** — 変更リクエストを実装計画に分解
+- **Implement Change** — フルパイプラインで変更を実装
+- **Verify Workspace** — 最小スコープの検証を実行
 
 ---
 
@@ -111,6 +116,8 @@ find . -maxdepth 4 \
 
 ## 📚 参考
 
+- エージェント定義は `.github/agents/` ディレクトリに存在
+- コーディング規約は `.github/instructions/` ディレクトリに存在
 - スキルは `skills/` ディレクトリに存在
 
 ---
