@@ -1,8 +1,9 @@
 # AGENTS.md — {{PROJECT_NAME}} AI エージェント向けインデックス
 
 > **このファイルは北極星（North Star）です。**
-> AI ツール（Claude / Copilot / Cursor）はこのファイルを起点にプロジェクトを把握します。
+> AI コーディングエージェント（Claude Code / Codex / GitHub Copilot / Cursor / Devin など）はこのファイルを起点にプロジェクトを把握します。
 > **このファイルを最初に読み、ここに書かれたルールと制約に従ってください。**
+> 200 行以内を維持すること。長い手順は `.agents/skills/` に切り出す。
 
 > [!IMPORTANT]
 > **{{PROJECT_STATUS_NOTE}}**
@@ -24,6 +25,32 @@
 - {{CURRENT_STATE_1（例: 仕様書の段階 / 実装済み）}}
 - {{CURRENT_STATE_2（例: フロントエンド骨格は実装済み）}}
 - **{{NEXT_TASK（例: バックエンド API 実装が次のタスク）}}**
+
+---
+
+## 🛠 コマンド
+
+エージェントが推測せずにそのまま実行できる形で書く。
+
+```sh
+{{SETUP_COMMAND      例: npm ci}}
+{{BUILD_COMMAND      例: npm run build}}
+{{TEST_COMMAND       例: npm test -- --run}}
+{{LINT_COMMAND       例: npm run lint && npm run typecheck}}
+```
+
+- 変更を加えたら**変更に関係するテストだけ**を先に回し、最後に全体を 1 回通す
+- テストが失敗したら根本原因を直す。テストを削除・skip・緩和して通すのは禁止
+
+## ✅ 完了条件（Done when）
+
+タスクを「完了」と報告する前に、以下をすべて満たし、**実行したコマンドと出力を提示**すること。
+
+- [ ] lint / typecheck / test が通っている
+- [ ] 変更が要求されたスコープに収まっている（無関係なリファクタなし）
+- [ ] 新しい振る舞いにはテストがある
+- [ ] アーキテクチャ上の決定をしたなら `ADR.md` に記録した
+- [ ] 「絶対守るべき制約」に違反していない
 
 ---
 
@@ -57,10 +84,11 @@
 | `@Reviewer` | 品質・セキュリティ・ADR 監査 | 実装後 |
 | `@Verification` | lint / build / test 実行 | 実装後の動作確認 |
 
-**プロンプトショートカット** (`.github/prompts/`):
-- **Plan Change** — 変更リクエストを実装計画に分解
-- **Implement Change** — フルパイプラインで変更を実装
-- **Verify Workspace** — 最小スコープの検証を実行
+定義は `.github/agents/*.agent.md`（Copilot はそのまま読み込む。Claude Code / Codex は文脈として参照し同じ役割で振る舞う）。
+
+**スキル**（`.agents/skills/`）: `generate-agents-md`（このファイルの生成・更新）、`generate-adr`（ADR 追記）
+
+**プロンプトショートカット**（`.github/prompts/`）: Plan Change / Implement Change / Verify Workspace
 
 ---
 
@@ -78,17 +106,33 @@
 - {{CONSTRAINT_1（例: `dist/` は生成物 — 直接編集禁止）}}
 - {{CONSTRAINT_2（例: テストなしでの機能追加禁止）}}
 - {{CONSTRAINT_3（例: 外部 API キーをコードに直書き禁止）}}
+- 秘密情報（`.env`、鍵、トークン）を読み取らない・コミットしない・ログに出さない
+- `git push --force` / 履歴の書き換え / `main` への直接 push をしない
+
+---
+
+## 🔍 Code Review Rules
+
+レビュー（`@Reviewer`、Codex / Copilot の PR レビュー）で必ず確認する観点。フォーマットや lint の指摘は CI に任せる。
+
+- **制約違反**: 上記「絶対守るべき制約」に触れていないか
+- **ADR 整合性**: 既存 ADR の決定に反する変更は、新しい ADR なしに入れない
+- **セキュリティ**: 入力検証・認可・秘密情報の扱い（OWASP Top 10）
+- **テスト**: 新しい振る舞いにテストがあるか。テストを弱めて通していないか
+- **スコープ**: 要求と無関係な変更が混ざっていないか
 
 ---
 
 ## 📚 参考
 
-- エージェント定義は `.github/agents/` ディレクトリに存在
-- コーディング規約は `.github/instructions/` ディレクトリに存在
-- スキル（手順書）は `skills/` ディレクトリに存在
-- アーキテクチャ決定は `ADR.md` に記録
+- エージェント定義: `.github/agents/`
+- コーディング規約（Copilot がパス別に自動適用）: `.github/instructions/`
+- Claude Code 用パス限定ルール: `.claude/rules/`
+- スキル（手順書・ドメイン知識）: `.agents/skills/<name>/SKILL.md`
+- アーキテクチャ決定: `ADR.md`
+- このテンプレート自体の棚卸し方針: `MAINTENANCE.md`
 
 ---
 
 **Last Updated**: {{DATE}}
-**Version**: 2.0
+**Version**: 3.0

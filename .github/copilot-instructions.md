@@ -7,7 +7,8 @@ applyTo: "**"
 
 {{PROJECT_DESCRIPTION}}
 
-See [`AGENTS.md`](../AGENTS.md) for the full agent index and [`ADR.md`](../ADR.md) for architecture decisions.
+See [`AGENTS.md`](../AGENTS.md) for the full agent index (shared with Claude Code / Codex — put cross-tool rules there, not here) and [`ADR.md`](../ADR.md) for architecture decisions.
+Keep this file Copilot-specific and short; path-scoped conventions live in `.github/instructions/`, reusable procedures in `.agents/skills/`.
 
 ## Non-negotiable constraints
 
@@ -29,6 +30,8 @@ See [`AGENTS.md`](../AGENTS.md) for the full agent index and [`ADR.md`](../ADR.m
 ```sh
 {{VERIFICATION_COMMANDS}}
 ```
+
+Run them before claiming a task is done and include the command output in your summary. Never delete, skip, or weaken a test to make it pass.
 
 ## Autonomous pipeline
 
@@ -54,6 +57,8 @@ A `✗ [LANE:{name}:blocked]` event means the lane failed and requires attention
 | `@Implementer` | Execute an approved plan (handoff only) | Via Plan |
 | `@Reviewer` | Security + quality audit | After implementation |
 | `@Verification` | Run lint / build / tests | Spot checks |
+
+Skills (auto-loaded when relevant, from `.agents/skills/`): `generate-agents-md`, `generate-adr`.
 
 Prompt shortcuts in `.github/prompts/`:
 - **Plan Change** — decompose a feature request into an implementation plan

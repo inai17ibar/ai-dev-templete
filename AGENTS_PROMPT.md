@@ -1,6 +1,7 @@
 # AGENTS.md 自動生成プロンプト
 
-> **使い方**: 新しいプロジェクトで Claude Code を開き、このファイルの内容をチャットに貼り付けて実行してください。
+> **使い方**: スキルが使える環境では `/generate-agents-md`（Claude Code）や `$generate-agents-md`（Codex）を使ってください。
+> スキルが使えない AI ツール（ChatGPT / Cursor など）では、このファイルの内容をチャットに貼り付けて実行してください。
 > プロジェクトを分析して `AGENTS.md` を自動生成します。
 
 ---
@@ -32,7 +33,7 @@
 # AGENTS.md — {プロジェクト名} AI エージェント向けインデックス
 
 > **このファイルは北極星（North Star）です。**
-> AI ツール（Claude / Copilot / Cursor）はこのファイルを起点にプロジェクトを把握します。
+> AI コーディングエージェント（Claude Code / Codex / GitHub Copilot / Cursor / Devin など）はこのファイルを起点にプロジェクトを把握します。
 
 > [!IMPORTANT]
 > **{プロジェクトの現在フェーズを一文で}**
@@ -100,7 +101,7 @@
 
 ## 📚 参考
 
-- スキルは `skills/` ディレクトリに存在
+- スキルは `.agents/skills/` ディレクトリに存在
 
 ---
 

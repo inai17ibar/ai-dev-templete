@@ -1,0 +1,5 @@
+# AI ツールの個人用ローカル設定（チームで共有しない）
+CLAUDE.local.md
+AGENTS.override.md
+.claude/settings.local.json
+.codex/config.local.toml

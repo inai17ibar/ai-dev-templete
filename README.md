@@ -1,7 +1,12 @@
 # ai-dev-template 使い方ガイド
 
-AI ツール（Claude Code / GitHub Copilot / Cursor）と協調して開発するためのプロジェクトテンプレートです。
+AI コーディングエージェント（Claude Code / Codex / GitHub Copilot / Cursor）と協調して開発するためのプロジェクトテンプレートです。
 このガイドを読めば、テンプレートの全機能を使いこなせます。
+
+> [!NOTE]
+> **このテンプレートは定期的に棚卸しします。** AI ツールの設定ファイル形式や推奨事項は数ヶ月単位で変わるため、
+> 四半期ごと・主要モデルのリリースごとに見直す運用にしています。方針・チェックリスト・変更ログは [`MAINTENANCE.md`](MAINTENANCE.md) を参照。
+> 最終棚卸し: **2026-09**（Claude Fable 5.1 / GPT-6 Astra 世代対応）
 
 ---
 
@@ -14,7 +19,8 @@ AI ツール（Claude Code / GitHub Copilot / Cursor）と協調して開発す�
 5. [エージェント早見表](#5-エージェント早見表)
 6. [コマンド・ショートカット一覧](#6-コマンドショートカット一覧)
 7. [よくある使い方パターン](#7-よくある使い方パターン)
-7. [ファイル一覧と役割](#7-ファイル一覧と役割)
+8. [ファイル一覧と役割](#8-ファイル一覧と役割)
+9. [テンプレートの棚卸し](#9-テンプレートの棚卸し)
 
 ---
 
@@ -33,13 +39,14 @@ git commit -m "Initial commit from ai-dev-template"
 
 ### Step 2: AGENTS.md を自動生成する
 
-Claude Code を開き、以下を実行します：
+Claude Code / Codex / Copilot のいずれかを開き、以下を実行します：
 
 ```
-/generate-agents-md
+/generate-agents-md        # Claude Code
+$generate-agents-md        # Codex（$ でスキルを呼び出す）
 ```
 
-Claude がプロジェクトを自動分析して `AGENTS.md` を生成します。
+AI がプロジェクトを自動分析して `AGENTS.md` を生成します。
 残った `{{PLACEHOLDER}}` は手動で埋めてください。
 
 ### Step 3: 残りのプレースホルダーを埋める
@@ -54,6 +61,7 @@ Claude がプロジェクトを自動分析して `AGENTS.md` を生成します
 | `.github/instructions/testing.instructions.md` | テストコマンド・フレームワーク・カバレッジ目標 |
 | `.github/agents/verification.agent.md` | lint/build/test の実際のコマンド |
 | `.github/agents/implementer.agent.md` | 検証コマンド（self-correction ループ内） |
+| `.claude/settings.json` | 保護したいディレクトリ・ファイル（`dist/` `.env` など）を実態に合わせる |
 | `ADR.md` | ADR-001 の日付・決定者を実際の値に変更 |
 
 ### Step 4: 最初の ADR を記録する
@@ -86,15 +94,27 @@ Claude がプロジェクトを自動分析して `AGENTS.md` を生成します
 
 ### ドメインスキルを追加する（あれば）
 
-`skills/` にプロジェクト固有の知識ファイルを追加すると、AI がより正確な提案をできるようになります。
+`.agents/skills/` にプロジェクト固有の知識ファイルを追加すると、AI が必要なときだけ読み込んで正確な提案をできるようになります（毎回読まれる AGENTS.md を太らせずに済む）。
 
 ```
-skills/
+.agents/skills/
 └── {ドメイン名}/
-    └── SKILL.md   # 仕様・アルゴリズム・API 詳細などを記述
+    └── SKILL.md   # frontmatter（name / description）+ 仕様・アルゴリズム・API 詳細
 ```
 
-例: gaussian-splat プロジェクトでは `skills/3dgs-rendering/SKILL.md` に
+```markdown
+---
+name: 3dgs-rendering
+description: 3D Gaussian Splatting のレンダリング仕様。シェーダー・ソート・タイル分割を実装・修正するときに使う。
+---
+（本文）
+```
+
+`name` はディレクトリ名と一致させ、`description` には「何をするか」と「いつ使うか」を両方書きます（AI はこの文だけを見て読み込むか決めます）。
+Codex / Copilot はこのディレクトリを直接読みます。Claude Code にも見せたい場合は `.claude/skills/{ドメイン名}/SKILL.md` に
+既存の `generate-adr` と同じ薄いラッパーを置いてください。
+
+例: gaussian-splat プロジェクトでは `3dgs-rendering/SKILL.md` に
 300 行のレンダリング仕様書を置き、AI がシェーダーの実装を正確に行えるようにしています。
 
 ---
@@ -144,34 +164,42 @@ skills/
 
 ## 4. Claude Code と GitHub Copilot の使い分け
 
-このテンプレートは **Claude Code と GitHub Copilot の両方を役割分担して使う**設計です。
-どちらか片方だけでも使えますが、両方使うと最も効果を発揮します。
+このテンプレートは **共通ルールを `AGENTS.md` に集約し、各ツール固有の設定はそのツールのディレクトリに置く**設計です。
+どのツール単体でも使えますが、Claude Code（設計・分析）と Copilot（実装）を組み合わせると最も効果を発揮します。Codex も `AGENTS.md` と `.agents/skills/` をそのまま読みます。
 
 ### 担当する機能の範囲
 
 ```
 このテンプレート
 │
+├── 全ツール共通
+│   ├── AGENTS.md             ← 北極星。Codex / Copilot は直接、Claude Code は CLAUDE.md 経由で読む
+│   ├── .agents/skills/       ← スキルの正本（Agent Skills 標準）。Codex / Copilot が直接読む
+│   └── ADR.md                ← 人間と AI が共有する決定台帳
+│
 ├── Claude Code が使う部分
-│   ├── .claude/commands/     ← /generate-agents-md, /generate-adr
-│   ├── AGENTS.md             ← 会話の文脈として読み込まれる
-│   └── ADR.md                ← 同上
+│   ├── CLAUDE.md             ← @AGENTS.md を取り込み + Claude 固有の指示
+│   ├── .claude/skills/       ← /generate-agents-md, /generate-adr（.agents/skills の本体を取り込む）
+│   ├── .claude/rules/        ← パス限定ルール（tests/** 編集時のみ読まれる等）
+│   └── .claude/settings.json ← 権限（.env 読取禁止、dist/ 編集禁止など）
 │
 └── GitHub Copilot が使う部分
     ├── .github/agents/       ← @Plan @Main など VS Code で実際に呼び出せる
     ├── .github/instructions/ ← src/** 編集中に自動適用されるコーディング規約
     ├── .github/prompts/      ← ワンクリックで実行できるプロンプト
-    └── .github/copilot-instructions.md  ← Copilot が毎回読むグローバル設定
+    └── .github/copilot-instructions.md  ← Copilot 固有の指示
 ```
 
 ### 何が違うか
 
-| 操作 | Claude Code | GitHub Copilot |
-|---|---|---|
-| `@Plan` と書く | Claude が「Planエージェントとして振る舞う」（文脈参照） | VS Code で `plan.agent.md` が**実際にロードされて動く** |
-| `/generate-agents-md` | ✅ 動く | ❌ 使えない |
-| `.github/instructions/` | 手動で参照しないと読まれない | src/ ファイル編集中に**自動で適用**される |
-| `AGENTS.md` | ✅ 毎回の文脈として読む | ✅ 同様に読む |
+| 操作 | Claude Code | Codex | GitHub Copilot |
+|---|---|---|---|
+| `@Plan` と書く | 「Plan エージェントとして振る舞う」（文脈参照） | 同左 | VS Code で `plan.agent.md` が**実際にロードされて動く** |
+| `generate-agents-md` スキル | ✅ `/generate-agents-md` | ✅ `$generate-agents-md` | ✅ 自動判定 / スキル一覧から |
+| `.github/instructions/` | ❌（代わりに `.claude/rules/`） | ❌ | src/ 編集中に**自動で適用** |
+| `AGENTS.md` | ✅ `CLAUDE.md` の `@AGENTS.md` 経由 | ✅ ネイティブ | ✅ ネイティブ |
+
+ファイル別の対応表は [`MAINTENANCE.md`](MAINTENANCE.md#対応ツールと読み込まれるファイル2026-09-時点) にあります。
 
 ### 実用的な使い分け
 
@@ -220,6 +248,8 @@ skills/
 |--------|---------|---------|
 | `/generate-agents-md` | プロジェクトを分析して AGENTS.md を生成・更新 | プロジェクト開始時、構成が大きく変わったとき |
 | `/generate-adr` | ADR エントリを対話式で ADR.md に追記 | 技術的な決定をしたとき |
+
+Codex では `$generate-agents-md` / `$generate-adr`、Copilot では会話内容から自動的に、同じスキルが呼ばれます。
 
 ### GitHub Copilot プロンプトショートカット（`.github/prompts/`）
 
@@ -311,15 +341,18 @@ VS Code で Copilot を使っている場合、以下のプロンプトがワン
 
 ### パターン5: ドメイン知識をスキルとして追加する
 
-AI に繰り返し同じ背景知識を説明している場合、`skills/` に書いておくと毎回説明しなくて済みます。
+AI に繰り返し同じ背景知識を説明している場合、`.agents/skills/` に書いておくと毎回説明しなくて済みます。
 
 ```
-# ファイルを作成
-skills/{ドメイン名}/SKILL.md
+# ファイルを作成（frontmatter の name / description 必須）
+.agents/skills/{ドメイン名}/SKILL.md
+
+# Claude Code にも見せる場合はラッパーを追加
+.claude/skills/{ドメイン名}/SKILL.md   ← 既存の generate-adr と同じ形式
 
 # AGENTS.md の参考セクションにリンクを追記
 ## 📚 参考
-- ドメイン知識は `skills/{ドメイン名}/SKILL.md` を参照
+- ドメイン知識は `.agents/skills/{ドメイン名}/SKILL.md` を参照
 ```
 
 書く内容の例:
@@ -335,13 +368,22 @@ skills/{ドメイン名}/SKILL.md
 ```
 ai-dev-template/
 │
-├── AGENTS.md                    ★ AI の北極星。最初に読まれる。プロジェクト概要・制約・次のタスクを記載
+├── AGENTS.md                    ★ AI の北極星。最初に読まれる。概要・コマンド・完了条件・制約・レビュー観点を記載
 ├── ADR.md                       ★ アーキテクチャ決定の台帳。重要な技術選定を記録
-├── Claude.md                      Claude Code の設定ファイル。スラッシュコマンドの定義場所
+├── CLAUDE.md                      Claude Code 用。@AGENTS.md を取り込み、Claude 固有の指示だけを追記
+├── MAINTENANCE.md                 このテンプレート自体の棚卸し方針・チェックリスト・変更ログ
+├── AGENTS_PROMPT.md               AI に貼り付けて AGENTS.md を生成するプロンプト（スキルが使えない環境向け）
 │
-├── .claude/commands/
-│   ├── generate-agents-md.md    /generate-agents-md の実装
-│   └── generate-adr.md          /generate-adr の実装
+├── .agents/skills/              ★ スキルの正本（Agent Skills 標準。Codex / Copilot が直接読む）
+│   ├── generate-agents-md/SKILL.md
+│   └── generate-adr/SKILL.md
+│
+├── .claude/
+│   ├── skills/                  Claude Code 用ラッパー（.agents/skills の本体を取り込む）
+│   │   ├── generate-agents-md/SKILL.md
+│   │   └── generate-adr/SKILL.md
+│   ├── rules/testing.md         パス限定ルールの例（tests/** 編集時のみ読み込まれる）
+│   └── settings.json            権限設定（.env 読取禁止、dist/ 編集禁止、force push 禁止）
 │
 ├── .github/
 │   ├── copilot-instructions.md  GitHub Copilot へのグローバル指示（制約・構成を記載）
@@ -358,14 +400,14 @@ ai-dev-template/
 │   │   ├── src-coding.instructions.md  src/** に適用されるスタイルガイド
 │   │   └── testing.instructions.md     tests/** に適用されるテスト規約
 │   │
-│   └── prompts/                 プロンプトショートカット（Copilot でワンクリック実行）
-│       ├── plan-change.prompt.md
-│       ├── implement-change.prompt.md
-│       └── verify-workspace.prompt.md
+│   ├── prompts/                 プロンプトショートカット（Copilot でワンクリック実行）
+│   │   ├── plan-change.prompt.md
+│   │   ├── implement-change.prompt.md
+│   │   └── verify-workspace.prompt.md
+│   │
+│   └── workflows/inventory-reminder.yml  四半期ごとに棚卸し Issue を自動作成
 │
-└── skills/                      ★ ドメイン固有の知識ファイル（プロジェクトごとに追加）
-    ├── generate-agents-md/SKILL.md  /generate-agents-md の手順書
-    └── generate-adr/SKILL.md        /generate-adr の手順書
+└── .gitignore                   CLAUDE.local.md など個人用ローカル設定を除外
 ```
 
 ### ★ マークのファイルは特に重要
@@ -374,9 +416,10 @@ ai-dev-template/
 |--------|---------|-----------|
 | `AGENTS.md` | すべての AI ツール（毎回） | 構成変更・制約追加のたびに |
 | `ADR.md` | AI ツール・人間 | 技術的決定のたびに（`/generate-adr`） |
-| `.github/agents/` | Claude / Copilot | セットアップ時・エージェント動作を変えたいとき |
-| `.github/instructions/` | IDE（自動） | コーディング規約を変えたいとき |
-| `skills/` | AI ツール（明示的に参照時） | ドメイン知識を追加したいとき |
+| `.github/agents/` | Copilot（Claude / Codex は文脈参照） | セットアップ時・エージェント動作を変えたいとき |
+| `.github/instructions/` | Copilot（自動） | コーディング規約を変えたいとき |
+| `.agents/skills/` | AI ツール（関連タスク時にオンデマンド） | ドメイン知識・手順を追加したいとき |
+| `MAINTENANCE.md` | 人間（テンプレート管理者） | 四半期ごと・主要モデルリリースごと |
 
 ---
 
@@ -389,7 +432,20 @@ A: `@Main` は必ず explore → plan → implement → verify → review の順
 A: できますが推奨しません。`@Implementer` は「承認済みの計画を実行する」役割なので、計画なしに呼ぶとスコープが曖昧になります。`@Plan` → ハンドオフ という流れが基本です。
 
 **Q: スキルはいつ追加するべき？**
-A: AI に同じ背景説明を 2〜3 回以上している場合がサイン。その知識を `skills/{topic}/SKILL.md` に書いて `AGENTS.md` に参照先を追記すると、以降は説明不要になります。
+A: AI に同じ背景説明を 2〜3 回以上している場合がサイン。その知識を `.agents/skills/{topic}/SKILL.md` に書いて `AGENTS.md` に参照先を追記すると、以降は説明不要になります。
 
 **Q: ADR は毎回書く必要がある？**
 A: 「なぜこうしたのか」を 6 ヶ月後に説明できるかどうかが判断基準です。技術スタックの選定や大きなアーキテクチャ判断は記録し、バグ修正や細かい実装詳細は不要です。
+
+**Q: AGENTS.md と CLAUDE.md の両方に同じことを書く必要がある？**
+A: いいえ。共通ルールは `AGENTS.md` だけに書きます。`CLAUDE.md` は先頭の `@AGENTS.md` で取り込んでいるので、Claude Code 固有のこと（Plan mode の使い方、サブエージェント委譲など）だけを追記してください。
+
+---
+
+## 9. テンプレートの棚卸し
+
+AI ツールの設定ファイルは陳腐化が早いため、このテンプレートは **四半期ごと（3/6/9/12 月）と主要モデルのリリース時** に棚卸しします。
+
+- 方針・チェックリスト・対応ツール表・変更ログ: [`MAINTENANCE.md`](MAINTENANCE.md)
+- リマインダー: `.github/workflows/inventory-reminder.yml` が四半期の初めに Issue を作成します（`workflow_dispatch` で手動実行も可）
+- 派生プロジェクトで同じ修正を 2 回したら、テンプレートに逆輸入してください

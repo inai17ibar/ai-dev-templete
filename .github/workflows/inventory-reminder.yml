@@ -1,0 +1,27 @@
+name: Quarterly inventory reminder
+
+# テンプレートの棚卸し（MAINTENANCE.md 参照）を四半期ごとに Issue で促す。
+on:
+  schedule:
+    - cron: "0 0 1 3,6,9,12 *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open inventory issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="AI 設定ファイルの棚卸し ($(date -u +%Y-%m))"
+          if gh issue list --state open --search "\"$title\" in:title" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "Issue already exists"; exit 0
+          fi
+          body=$(sed -n '/^## 棚卸しチェックリスト/,/^## 対応ツール/p' MAINTENANCE.md | sed '$d')
+          gh issue create --title "$title" --label maintenance --body "$(printf 'MAINTENANCE.md のチェックリストに沿って棚卸しを行い、結果を「棚卸しログ」に追記してください。\n\n%s' "$body")" \
+            || gh issue create --title "$title" --body "$(printf 'MAINTENANCE.md のチェックリストに沿って棚卸しを行い、結果を「棚卸しログ」に追記してください。\n\n%s' "$body")"
